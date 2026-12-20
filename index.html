@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TalhaSocialApp</title>
+    <!-- Supabase JS Library -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; background: #f0f2f5; color: #1c1e21; }
+        header { background: #1877f2; color: white; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+        header h2 { margin: 0; font-size: 22px; }
+        .container { max-width: 600px; margin: 20px auto; padding: 0 15px; }
+        .card { background: white; border-radius: 10px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+        button { background: #1877f2; color: white; border: none; padding: 10px 18px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 14px; }
+        button:hover { background: #166fe5; }
+        .btn-google { background: #db4437; width: 100%; padding: 12px; font-size: 15px; }
+        .btn-logout { background: #e4e6eb; color: #050505; }
+        textarea { width: 100%; border: 1px solid #ccd0d5; border-radius: 8px; padding: 10px; font-size: 15px; resize: vertical; margin-bottom: 10px; }
+        .post-header { font-weight: bold; font-size: 15px; margin-bottom: 4px; color: #1877f2; }
+        .post-time { font-size: 12px; color: #65676b; margin-bottom: 10px; }
+        #auth-section { text-align: center; padding: 40px 20px; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h2>TalhaSocialApp</h2>
+    <button id="logout-btn" class="btn-logout hidden" onclick="signOut()">Logout</button>
+</header>
+
+<div class="container">
+    <!-- Login Screen -->
+    <div id="auth-section" class="card">
+        <h3>Welcome to TalhaSocialApp</h3>
+        <p style="color:#65676b;">Apne Google account se login karein aur doston ke sath posts share karein.</p>
+        <button class="btn-google" onclick="signInWithGoogle()">Continue with Google</button>
+    </div>
+
+    <!-- Main App Screen (After Login) -->
+    <div id="app-section" class="hidden">
+        <!-- Create Post Box -->
+        <div class="card">
+            <div id="user-greeting" style="font-weight:bold; margin-bottom:8px;"></div>
+            <textarea id="post-content" rows="3" placeholder="Aap ke dimagh mein kya chal raha hai?"></textarea>
+            <button onclick="createPost()">Post Karein</button>
+        </div>
+
+        <!-- Posts Feed -->
+        <div id="posts-feed">
+            <p style="text-align:center; color:#65676b;">Posts load ho rahi hain...</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    // STEP 3: Yahan apna Supabase Project URL aur Anon Key lagayein
+    const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+    
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    async function checkUser() {
+        const { data: { user } } = await supabaseClient.auth.getUser();
+        if (user) {
+            document.getElementById('auth-section').classList.add('hidden');
+            document.getElementById('app-section').classList.remove('hidden');
+            document.getElementById('logout-btn').classList.remove('hidden');
+            document.getElementById('user-greeting').innerText = 'Assalam-o-Alaikum, ' + (user.user_metadata.full_name || user.email);
+            loadPosts();
+        } else {
+            document.getElementById('auth-section').classList.remove('hidden');
+            document.getElementById('app-section').classList.add('hidden');
+            document.getElementById('logout-btn').classList.add('hidden');
+        }
+    }
+
+    async function signInWithGoogle() {
+        await supabaseClient.auth.signInWithOAuth({ provider: 'google' });
+    }
+
+    async function signOut() {
+        await supabaseClient.auth.signOut();
+        checkUser();
+    }
+
+    async function createPost() {
+        const content = document.getElementById('post-content').value.trim();
+        if (!content) return alert('Kuch likhein pehle!');
+        const { data: { user } } = await supabaseClient.auth.getUser();
+        
+        const { error } = await supabaseClient.from('posts').insert([
+            { content: content, author_name: user.user_metadata.full_name || user.email }
+        ]);
+        if (error) {
+            alert('Error: ' + error.message);
+        } else {
+            document.getElementById('post-content').value = '';
+            loadPosts();
+        }
+    }
+
+    async function loadPosts() {
+        const { data, error } = await supabaseClient
+            .from('posts')
+            .select('*')
+            .order('created_at', { ascending: false });
+        
+        const feed = document.getElementById('posts-feed');
+        if (error) {
+            feed.innerHTML = `<div class="card">Database connect karne ke baad posts yahan show hongi.</div>`;
+            return;
+        }
+        if (!data || data.length === 0) {
+            feed.innerHTML = `<div class="card">Abhi koi post nahi hai. Pehli post aap karein!</div>`;
+            return;
+        }
+        feed.innerHTML = data.map(post => `
+            <div class="card">
+                <div class="post-header">${post.author_name}</div>
+                <div class="post-time">${new Date(post.created_at).toLocaleString()}</div>
+                <div>${post.content}</div>
+            </div>
+        `).join('');
+    }
+
+    checkUser();
+</script>
+</body>
+</html>
