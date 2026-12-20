@@ -1,0 +1,23 @@
+{
+  "name": "TalhaSocialApp",
+  "short_name": "TalhaSocial",
+  "description": "A full-stack social media web app with Google login, user profiles, posts, and real-time database storage.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f0f2f5",
+  "theme_color": "#1877f2",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/124/124010.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/124/124010.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
